@@ -14,9 +14,9 @@ int main(int argc,char* argv[])
 	DatosMemCompartida* dat;
 	char *direccion;
 	int fd;
-	
-	fd=open("datos", O_RDWR);
-	if (fd == -1)
+
+	fd=open("BOT_dat", O_RDWR);
+	if (fd < 0)
 	{
 		perror("Error al abrir el archivo"); 
 		return 1;

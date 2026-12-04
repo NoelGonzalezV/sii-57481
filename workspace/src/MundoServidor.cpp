@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 
 #include <fstream>
-#include "Mundo.h"
+#include "MundoServidor.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -29,7 +29,10 @@ CMundo::CMundo()
 CMundo::~CMundo()
 {
 	close(fd);
-	dat->fin_juego = 1;
+	close(fdC);
+	close(fdT);
+	unlink("ServidorCliente");
+	unlink("ClienteThread");
 }
 
 void CMundo::InitGL()
@@ -39,6 +42,8 @@ void CMundo::InitGL()
 	glEnable(GL_LIGHTING);
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_COLOR_MATERIAL);
+	glutSetWindowTitle("Servidor");
+
 	
 	glMatrixMode(GL_PROJECTION);
 	gluPerspective( 40.0, 800/600.0f, 0.1, 150);
@@ -128,6 +133,7 @@ void CMundo::OnTimer(int value)
 	esfera.Mueve(0.025f);
 	int i;
 	char buffer[1024];
+	char cad[200];
 
 	for(i=0;i<paredes.size();i++)
 	{
@@ -162,6 +168,11 @@ void CMundo::OnTimer(int value)
 		sprintf(buffer, "Jugador 1 marca 1 punto, lleva un total de %d puntos.", puntos1);
 		write(fd, buffer, sizeof(buffer));
 	}
+	
+
+	sprintf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
+		jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2, puntos1, puntos2); 
+	write(fdC, &cad, sizeof(cad));
 
 	if(puntos2 > 2)
 	{
@@ -175,31 +186,28 @@ void CMundo::OnTimer(int value)
 		write(fd, buffer, sizeof(buffer));
 		exit(0);
 	}
-	
-	dat->raqueta1 = jugador2;
-	dat->esfera = esfera;
-	
-	switch(dat->accion)
-	{
-	case -1: OnKeyboardDown('l', 0, 0);
-		 break;
-	case  1: OnKeyboardDown('o', 0, 0);
-		 break;
-	}
+
 }
 
-void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
+void* hilo_comandos(void* d)
 {
-	switch(key)
-	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'l':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
+      CMundo* p=(CMundo*) d;
+      p->RecibeComandosJugador();
+}
 
-	}
+void CMundo::RecibeComandosJugador()
+{
+     while (1) {
+            usleep(10);
+            char cad[100];
+            read(fdT, cad, sizeof(cad));
+            unsigned char key;
+            sscanf(cad,"%c",&key);
+            if(key=='s')jugador1.velocidad.y=-4;
+            if(key=='w')jugador1.velocidad.y=4;
+            if(key=='l')jugador2.velocidad.y=-4;
+            if(key=='o')jugador2.velocidad.y=4;
+      }
 }
 
 void CMundo::Init()
@@ -234,19 +242,36 @@ void CMundo::Init()
 	jugador2.x2=6;jugador2.y2=1;
 
 	/* Abre el FIFO */
-	if ((fd=open("canal", O_WRONLY))<0) {
+	fd=open("canal", O_WRONLY);
+	if (fd < 0) {
 		perror("No puede abrirse el FIFO");
 	}
 
-	int fd2;
-	char *direccion_bot;
-	
-	fd2 = open("datos", O_RDWR|O_CREAT|O_TRUNC, 0666);
-	ftruncate(fd2, sizeof(DatosMemCompartida));
+	// Crea la tuberia y la abre para comunicarse con el cliente
+	unlink("ServidorCliente");
+	if (mkfifo("ServidorCliente", 0666) < 0) {
+		perror("No puede crearse la FIFO con el cliente");
+	}
 
-	direccion_bot  = static_cast<char*>(mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0));
+	//Crea la FIFO que comunica el cliente con el hilo
+	unlink("ClienteThread");
+	if (mkfifo("ClienteThread", 0666) < 0) {
+		perror("No puede crearse la FIFO con el Thread del servidor");
+	}
 
-	close(fd2);
-	
-	dat = (DatosMemCompartida*)direccion_bot;
+	//Abre la tuberia para comunicarse con el cliente
+	fdC = open("ServidorCliente", O_WRONLY);
+	if (fdC < 0) {
+		perror("No puede abrirse el FIFO con el Cliente");
+	}
+
+	//Abre la FIFO que comunica el cliente con el hilo
+
+	fdT=open("ClienteThread", O_RDONLY);
+	if (fdT < 0) {
+		perror("No puede abrirse el FIFO Cliente Thread");
+	}
+
+	pthread_create(&thid1, NULL, hilo_comandos, this);
+
 }

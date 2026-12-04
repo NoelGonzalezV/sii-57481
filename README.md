@@ -17,6 +17,8 @@ En la práctica 2 se ha agregado la condición de fin de partida y la comunicaci
 
 En la práctica 3 se ha agregado un bot que juega como si fuese el jugador 2, para ello se utilizó la ficheros proyectados en memoria.
 
+En la práctica 4 se ha separado la gestión del juego en cliente y servidor, para ello se ha utilizado FIFOs e Hilos para asegurar la concurrencia.
+
 ## 📖 Descripción
 
 Este repositorio contiene el material utilizado en las prácticas de la asignatura **Sistemas Informáticos Industriales**, incluyendo los guiones y el código de inicio.
