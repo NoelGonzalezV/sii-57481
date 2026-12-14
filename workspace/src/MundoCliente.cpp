@@ -29,9 +29,8 @@ CMundo::CMundo()
 
 CMundo::~CMundo()
 {
-	close(fd);
 	dat->fin_juego = 1;
-	close(fdT);
+	SCOM.Close();
 }
 
 void CMundo::InitGL()
@@ -130,7 +129,7 @@ void CMundo::OnTimer(int value)
 
 	char cad[200];
 
-	read(fd, &cad, sizeof(cad));
+	SCOM.Receive(cad, sizeof(cad));
 	sscanf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y,
 	       &jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2, &jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2); 
 	
@@ -159,7 +158,7 @@ void CMundo::OnTimer(int value)
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
-	write(fdT, &key, sizeof(key));	
+	SCOM.Send((char*) &key, sizeof(key));	
 }
 
 void CMundo::Init()
@@ -192,31 +191,29 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
-
-	/* Abre el FIFO */
-	// Abre la FIFO Servidor Cliente
-	fd=open("ServidorCliente", O_RDONLY);
-	if (fd < 0) {
-		perror("No puede abrirse el FIFO");
-	}
 	
 	// Proyecta en Memoria el BOT	
 
-	int fd2;
+	int fd;
 	char *direccion_bot;
 	unlink("Bot_dat");
-	fd2 = open("BOT_dat", O_RDWR|O_CREAT|O_TRUNC, 0666);
-	if (fd2 < 0) {
+	fd = open("BOT_dat", O_RDWR|O_CREAT|O_TRUNC, 0666);
+	if (fd < 0) {
 		perror("No puede abrirse el BOT");
 	}
-	ftruncate(fd2, sizeof(DatosMemCompartida));
-	direccion_bot  = static_cast<char*>(mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fd2, 0));
-	close(fd2);
+	ftruncate(fd, sizeof(DatosMemCompartida));
+	direccion_bot  = static_cast<char*>(mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0));
+	close(fd);
 	dat = (DatosMemCompartida*)direccion_bot;
 
-	//Abre la FIFO que comunica el cliente con el hilo del servidor
-	fdT = open("ClienteThread", O_WRONLY);
-	if (fdT < 0) {
-		perror("No puede abrirse la FIFO cliente hilo");
-	}
+	//Se conecta al servidor
+	char nombre[100];
+	
+	printf("Introfuzca un nombre: ");
+	scanf("%s", nombre);
+	printf("\n");
+	
+	SCOM = Socket();
+	SCOM.Connect("127.0.0.1", 4000);
+	SCOM.Send(nombre, strlen(nombre));
 }

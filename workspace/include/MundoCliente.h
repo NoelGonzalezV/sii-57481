@@ -15,6 +15,7 @@
 #include "Esfera.h"
 #include "Raqueta.h"
 #include "DatosMemCompartida.h"
+#include "Socket.h"
 
 class CMundo  
 {
@@ -37,8 +38,7 @@ public:
 
 	int puntos1;
 	int puntos2;
-	int fd;
-	int fdT; //Descriptor de la FIFO para el Thread
+        Socket SCOM; // Socket de comunicacion
 	DatosMemCompartida* dat;
 };
 

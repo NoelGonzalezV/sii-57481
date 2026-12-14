@@ -15,6 +15,7 @@
 #include "Esfera.h"
 #include "Raqueta.h"
 #include "DatosMemCompartida.h"
+#include "Socket.h"
 
 class CMundo  
 {
@@ -38,8 +39,8 @@ public:
 	int puntos1;
 	int puntos2;
 	int fd;
-	int fdC; // Descriptor de la tuberia de cliente servidor
-	int fdT; // Descriptor de la FIFO hilo servidor
+	Socket SCON; // Socket de conexion
+	Socket SCOM; // Socket de comunicacion
 	pthread_t thid1; //Identificador del hilo
 };
 

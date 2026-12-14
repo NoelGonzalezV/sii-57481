@@ -9,6 +9,7 @@ SET(COMMON_SRCS1
     src/Plano.cpp
     src/Raqueta.cpp
     src/Vector2D.cpp
+    src/Socket.cpp
 )
 
 SET(COMMON_SRCS2
@@ -17,6 +18,7 @@ SET(COMMON_SRCS2
     src/Plano.cpp
     src/Raqueta.cpp
     src/Vector2D.cpp
+    src/Socket.cpp
 )
 
 ADD_EXECUTABLE(logger src/logger.cpp)

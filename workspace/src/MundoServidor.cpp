@@ -29,10 +29,8 @@ CMundo::CMundo()
 CMundo::~CMundo()
 {
 	close(fd);
-	close(fdC);
-	close(fdT);
-	unlink("ServidorCliente");
-	unlink("ClienteThread");
+	SCOM.Close();
+	SCON.Close();
 }
 
 void CMundo::InitGL()
@@ -169,10 +167,10 @@ void CMundo::OnTimer(int value)
 		write(fd, buffer, sizeof(buffer));
 	}
 	
-
+        //Envio de informacion al cliente
 	sprintf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
 		jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2, puntos1, puntos2); 
-	write(fdC, &cad, sizeof(cad));
+	SCOM.Send(cad, sizeof(cad));
 
 	if(puntos2 > 2)
 	{
@@ -200,7 +198,7 @@ void CMundo::RecibeComandosJugador()
      while (1) {
             usleep(10);
             char cad[100];
-            read(fdT, cad, sizeof(cad));
+            SCOM.Receive(cad, sizeof(cad));
             unsigned char key;
             sscanf(cad,"%c",&key);
             if(key=='s')jugador1.velocidad.y=-4;
@@ -241,37 +239,22 @@ void CMundo::Init()
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
 
-	/* Abre el FIFO */
+	/* Abre el FIFO para el logger */
 	fd=open("canal", O_WRONLY);
 	if (fd < 0) {
 		perror("No puede abrirse el FIFO");
 	}
 
-	// Crea la tuberia y la abre para comunicarse con el cliente
-	unlink("ServidorCliente");
-	if (mkfifo("ServidorCliente", 0666) < 0) {
-		perror("No puede crearse la FIFO con el cliente");
-	}
-
-	//Crea la FIFO que comunica el cliente con el hilo
-	unlink("ClienteThread");
-	if (mkfifo("ClienteThread", 0666) < 0) {
-		perror("No puede crearse la FIFO con el Thread del servidor");
-	}
-
-	//Abre la tuberia para comunicarse con el cliente
-	fdC = open("ServidorCliente", O_WRONLY);
-	if (fdC < 0) {
-		perror("No puede abrirse el FIFO con el Cliente");
-	}
-
-	//Abre la FIFO que comunica el cliente con el hilo
-
-	fdT=open("ClienteThread", O_RDONLY);
-	if (fdT < 0) {
-		perror("No puede abrirse el FIFO Cliente Thread");
-	}
-
+        // Enlace del socket de conexion
+        char nombre_cliente[100];
+        
+        SCON = Socket();
+        SCON.InitServer("127.0.0.1", 4000);
+        SCOM = SCON.Accept();
+        SCOM.Receive(nombre_cliente, sizeof(nombre_cliente));
+        printf("Nombre del cliente: %s", nombre_cliente);
+        
+        //Se crea el hilo para recibir datos del cliente
 	pthread_create(&thid1, NULL, hilo_comandos, this);
 
 }
