@@ -27,7 +27,8 @@ public:
 	void InitGL();	
 	void OnTimer(int value);
 	void OnDraw();
-	void RecibeComandosJugador();
+	void RecibeComandosJugador(int indice);
+	void GestionaConexiones();
 
 	Esfera esfera;
 	std::vector<Plano> paredes;
@@ -40,8 +41,10 @@ public:
 	int puntos2;
 	int fd;
 	Socket SCON; // Socket de conexion
-	Socket SCOM; // Socket de comunicacion
-	pthread_t thid1; //Identificador del hilo
+	std::vector<Socket> SCOMs; // Sockets de comunicacion
+        std::vector<std::string> nombres; // Nombres de los clientes
+	pthread_t thid1[2]; // Hilos que gestionan los comandos 
+	pthread_t hilo_CON; //Identificador del hilo que gestiona las conexiones
 };
 
 #endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)

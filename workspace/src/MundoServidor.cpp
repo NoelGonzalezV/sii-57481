@@ -29,7 +29,6 @@ CMundo::CMundo()
 CMundo::~CMundo()
 {
 	close(fd);
-	SCOM.Close();
 	SCON.Close();
 }
 
@@ -169,8 +168,12 @@ void CMundo::OnTimer(int value)
 	
         //Envio de informacion al cliente
 	sprintf(cad,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
-		jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2, puntos1, puntos2); 
-	SCOM.Send(cad, sizeof(cad));
+		jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2, puntos1, puntos2);
+
+	for(i = 0; i < SCOMs.size(); i++)
+	{
+	    SCOMs[i].Send(cad, sizeof(cad));
+	}
 
 	if(puntos2 > 2)
 	{
@@ -187,24 +190,55 @@ void CMundo::OnTimer(int value)
 
 }
 
+
 void* hilo_comandos(void* d)
 {
       CMundo* p=(CMundo*) d;
-      p->RecibeComandosJugador();
+      p->RecibeComandosJugador(p->SCOMs.size() - 1);
 }
 
-void CMundo::RecibeComandosJugador()
+void CMundo::GestionaConexiones()
+{
+      char nombre[100];
+      
+      while(1)
+      {
+          SCOMs.push_back(SCON.Accept());
+          SCOMs[SCOMs.size() - 1].Receive(nombre, sizeof(nombre));
+          printf("Nombre del cliente: %s\n", nombre);
+          nombres.push_back(nombre);
+          if(SCOMs.size() <= 2)
+          {
+              pthread_create(&thid1[1], NULL, hilo_comandos, this);
+          }
+      }
+}
+
+void* hilo_conexiones(void* d)
+{
+      CMundo* p = (CMundo*) d;
+      p->GestionaConexiones();
+      return NULL;
+}
+
+void CMundo::RecibeComandosJugador(int indice)
 {
      while (1) {
             usleep(10);
             char cad[100];
-            SCOM.Receive(cad, sizeof(cad));
+            SCOMs[indice].Receive(cad, sizeof(cad));
             unsigned char key;
             sscanf(cad,"%c",&key);
-            if(key=='s')jugador1.velocidad.y=-4;
-            if(key=='w')jugador1.velocidad.y=4;
-            if(key=='l')jugador2.velocidad.y=-4;
-            if(key=='o')jugador2.velocidad.y=4;
+            if(indice == 0)
+            {
+              if(key=='s')jugador1.velocidad.y=-4;
+              if(key=='w')jugador1.velocidad.y=4;
+            }
+            else if(indice == 1)
+            {
+              if(key=='l')jugador2.velocidad.y=-4;
+              if(key=='o')jugador2.velocidad.y=4;
+            }
       }
 }
 
@@ -250,11 +284,14 @@ void CMundo::Init()
         
         SCON = Socket();
         SCON.InitServer("127.0.0.1", 4000);
-        SCOM = SCON.Accept();
-        SCOM.Receive(nombre_cliente, sizeof(nombre_cliente));
-        printf("Nombre del cliente: %s", nombre_cliente);
-        
+        SCOMs.push_back(SCON.Accept());
+        SCOMs[0].Receive(nombre_cliente, sizeof(nombre_cliente));
+        nombres.push_back(nombre_cliente);
+        printf("Nombre del cliente: %s\n", nombre_cliente);
+      
         //Se crea el hilo para recibir datos del cliente
-	pthread_create(&thid1, NULL, hilo_comandos, this);
+	pthread_create(&thid1[0], NULL, hilo_comandos, this);
+	//Se crea el hilo para gestionar las conexiones
+	pthread_create(&hilo_CON, NULL, hilo_conexiones, this);
 
 }

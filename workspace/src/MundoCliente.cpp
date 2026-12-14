@@ -209,7 +209,7 @@ void CMundo::Init()
 	//Se conecta al servidor
 	char nombre[100];
 	
-	printf("Introfuzca un nombre: ");
+	printf("Introduzca un nombre: ");
 	scanf("%s", nombre);
 	printf("\n");
 	
